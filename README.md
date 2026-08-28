@@ -38,3 +38,18 @@ process — run by you, holding the credentials — does the sending.
 time. `--dry-run` reports without sending. On first run the script records the
 existing files without sending them, so starting the watcher doesn't dump your
 back catalogue into the chat; `--send-backlog` overrides that.
+
+## scripts/install-telegram-sender.sh
+
+One-time setup, run once on the Mac. Asks for your bot token and Telegram ID,
+verifies both by sending a test message, saves them to `~/.config/tiktok-agents/config`
+(mode 600), and installs a launchd agent that runs the sender in the background —
+starting at login and restarting if it stops.
+
+```bash
+./scripts/install-telegram-sender.sh              # set it up
+./scripts/install-telegram-sender.sh --uninstall  # remove the service
+```
+
+After this, finished exports arrive in Telegram on their own. The Mac must be
+awake to send.

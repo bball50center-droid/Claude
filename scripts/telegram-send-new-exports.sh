@@ -84,8 +84,26 @@ case "$INTERVAL" in
 esac
 [ "$INTERVAL" -ge 1 ] || die "--interval must be at least 1"
 
+# Credentials come from the environment, or from the config file the installer
+# writes. A background service has no shell environment, so the file is what
+# makes this work unattended.
+CONFIG_FILE="${TIKTOK_AGENTS_CONFIG:-$HOME/.config/tiktok-agents/config}"
+if [ -r "$CONFIG_FILE" ]; then
+    while IFS='=' read -r key value; do
+        # Skip blanks and comments; tolerate surrounding quotes on the value.
+        case "$key" in ''|\#*) continue ;; esac
+        value="${value%\"}"; value="${value#\"}"
+        value="${value%\'}"; value="${value#\'}"
+        case "$key" in
+            TELEGRAM_BOT_TOKEN) : "${TELEGRAM_BOT_TOKEN:=$value}" ;;
+            TELEGRAM_CHAT_ID)   : "${TELEGRAM_CHAT_ID:=$value}"   ;;
+            WATCH_DIR)          [ "$WATCH_DIR" = "$HOME/Documents/tiktok-agents/media" ] && WATCH_DIR="$value" ;;
+        esac
+    done < "$CONFIG_FILE"
+fi
+
 [ -n "${TELEGRAM_BOT_TOKEN:-}" ] || die "TELEGRAM_BOT_TOKEN is not set.
-Get it from @BotFather on Telegram, then: export TELEGRAM_BOT_TOKEN='...'"
+Run scripts/install-telegram-sender.sh to set this up, or export it yourself."
 
 API="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}"
 
@@ -104,7 +122,8 @@ if [ "$MODE" = "whoami" ]; then
 fi
 
 [ -n "${TELEGRAM_CHAT_ID:-}" ] || die "TELEGRAM_CHAT_ID is not set.
-Run: $(basename "$0") --whoami   to find it, then: export TELEGRAM_CHAT_ID='...'"
+Message @userinfobot on Telegram to get your ID, then run
+scripts/install-telegram-sender.sh, or export TELEGRAM_CHAT_ID yourself."
 
 [ -d "$WATCH_DIR" ] || die "watch folder not found: $WATCH_DIR"
 
